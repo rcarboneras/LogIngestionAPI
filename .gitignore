@@ -1,0 +1,15 @@
+# Keep real customer settings and collected data outside source control.
+*.local.*
+domainlist.csv
+*.log
+*.csv
+!examples/domainlist.example.csv
+*.xlsx
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.etl
+*.evtx
+TestResults/

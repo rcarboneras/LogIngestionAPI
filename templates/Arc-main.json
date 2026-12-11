@@ -1,0 +1,370 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "description": "VASW LI tables, direct-ingestion DCR, Arc server ingestion permissions, and five parser functions.",
+    "parserSource": "https://github.com/dmrellan/Visual-Auditing-Security-Workbook-with-Microsoft-Sentinel/tree/main/02%20Log%20Analytics%20Parser%20functions",
+    "parserLicense": "MIT License\n\nCopyright (c) Microsoft Corporation. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  },
+  "parameters": {
+    "workspaceName": {
+      "type": "string",
+      "metadata": { "description": "Existing Log Analytics workspace in the deployment resource group." }
+    },
+    "workspaceLocation": {
+      "type": "string",
+      "metadata": { "description": "Azure region of the existing workspace, not necessarily the resource group region." }
+    },
+    "dcrName": {
+      "type": "string",
+      "defaultValue": "vasw-adobjects-LI"
+    },
+    "collectorArcResourceId": {
+      "type": "string",
+      "metadata": { "description": "Full Microsoft.HybridCompute/machines resource ID of the existing Windows Arc collector. Its system-assigned managed identity must already be enabled." }
+    },
+    "collectorArcPrincipalId": {
+      "type": "string",
+      "metadata": { "description": "System-assigned principal ID resolved and supplied by Deploy-ADObjectsToALA_Arc_v2.ps1 from collectorArcResourceId." }
+    },
+    "dataCollectionEndpointId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": { "description": "Optional existing DCE resource ID. Required for private link; must be in the workspace region." }
+    },
+    "savedSearchNames": {
+      "type": "object",
+      "defaultValue": {
+        "VASWAdminAuditParser_LI": "VASWAdminAuditParser_LI",
+        "VASWComputersParser_LI": "VASWComputersParser_LI",
+        "VASWGroupParser_LI": "VASWGroupParser_LI",
+        "VASWPawAuditParser_LI": "VASWPawAuditParser_LI",
+        "VASWUsersParser_LI": "VASWUsersParser_LI"
+      },
+      "metadata": {
+        "description": "Saved-search resource names keyed by function alias. The deployment script resolves existing names automatically. For direct ARM deployment, supply existing resource names (which may be GUIDs) to avoid duplicate aliases."
+      }
+    }
+  },
+  "variables": {
+    "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+    "dcrResourceId": "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName'))]",
+    "userColumns": [
+      { "name": "TimeGenerated", "type": "datetime" },
+      { "name": "accountExpires", "type": "string" },
+      { "name": "adminCount", "type": "string" },
+      { "name": "DistinguishedName", "type": "string" },
+      { "name": "Enabled", "type": "string" },
+      { "name": "GivenName", "type": "string" },
+      { "name": "msDS_PrincipalName", "type": "string" },
+      { "name": "Name", "type": "string" },
+      { "name": "ObjectClass", "type": "string" },
+      { "name": "ObjectGUID", "type": "string" },
+      { "name": "pwdLastSet", "type": "string" },
+      { "name": "SamAccountName", "type": "string" },
+      { "name": "SID", "type": "string" },
+      { "name": "Surname", "type": "string" },
+      { "name": "userAccountControl", "type": "string" },
+      { "name": "UserPrincipalName", "type": "string" },
+      { "name": "whenChanged", "type": "string" },
+      { "name": "whenCreated", "type": "string" },
+      { "name": "lastLogonTimestamp", "type": "string" },
+      { "name": "msDS_ManagedPasswordInterval", "type": "string" },
+      { "name": "PrincipalsAllowedToRetrieveManagedPassword", "type": "string" }
+    ],
+    "computerColumns": [
+      { "name": "TimeGenerated", "type": "datetime" },
+      { "name": "accountExpires", "type": "string" },
+      { "name": "DistinguishedName", "type": "string" },
+      { "name": "DNSHostName", "type": "string" },
+      { "name": "Enabled", "type": "string" },
+      { "name": "lastLogonTimestamp", "type": "string" },
+      { "name": "msDS_PrincipalName", "type": "string" },
+      { "name": "Name", "type": "string" },
+      { "name": "ObjectClass", "type": "string" },
+      { "name": "ObjectGUID", "type": "string" },
+      { "name": "OperatingSystem", "type": "string" },
+      { "name": "primaryGroupID", "type": "string" },
+      { "name": "pwdLastSet", "type": "string" },
+      { "name": "SamAccountName", "type": "string" },
+      { "name": "SID", "type": "string" },
+      { "name": "userAccountControl", "type": "string" },
+      { "name": "UserPrincipalName", "type": "string" },
+      { "name": "whenChanged", "type": "string" },
+      { "name": "whenCreated", "type": "string" },
+      { "name": "ms_Mcs_AdmPwdExpirationTime", "type": "string" }
+    ],
+    "groupColumns": [
+      { "name": "TimeGenerated", "type": "datetime" },
+      { "name": "DistinguishedName", "type": "string" },
+      { "name": "GroupCategory", "type": "string" },
+      { "name": "msDS_PrincipalName", "type": "string" },
+      { "name": "Name", "type": "string" },
+      { "name": "ObjectGUID", "type": "string" },
+      { "name": "SamAccountName", "type": "string" },
+      { "name": "SID", "type": "string" },
+      { "name": "adminCount", "type": "string" }
+    ],
+    "auditColumns": [
+      { "name": "TimeGenerated", "type": "datetime" },
+      { "name": "distinguishedName", "type": "string" }
+    ],
+    "tableDefinitions": [
+      { "name": "VASW_users_LI_CL", "columns": "[variables('userColumns')]" },
+      { "name": "VASW_computers_LI_CL", "columns": "[variables('computerColumns')]" },
+      { "name": "VASW_groups_LI_CL", "columns": "[variables('groupColumns')]" },
+      { "name": "VASW_pawaudit_LI_CL", "columns": "[variables('auditColumns')]" },
+      { "name": "VASW_adminaudit_LI_CL", "columns": "[variables('auditColumns')]" }
+    ],
+    "tableNames": [
+      "VASW_users_LI_CL",
+      "VASW_computers_LI_CL",
+      "VASW_groups_LI_CL",
+      "VASW_pawaudit_LI_CL",
+      "VASW_adminaudit_LI_CL"
+    ],
+    "dcrProperties": {
+      "streamDeclarations": {
+        "Custom-VASW_users_LI_CL": { "columns": "[variables('userColumns')]" },
+        "Custom-VASW_computers_LI_CL": { "columns": "[variables('computerColumns')]" },
+        "Custom-VASW_groups_LI_CL": { "columns": "[variables('groupColumns')]" },
+        "Custom-VASW_pawaudit_LI_CL": { "columns": "[variables('auditColumns')]" },
+        "Custom-VASW_adminaudit_LI_CL": { "columns": "[variables('auditColumns')]" }
+      },
+      "destinations": {
+        "logAnalytics": [
+          { "workspaceResourceId": "[variables('workspaceResourceId')]", "name": "workspace" }
+        ]
+      },
+      "dataFlows": [
+        {
+          "streams": [ "Custom-VASW_users_LI_CL" ],
+          "destinations": [ "workspace" ],
+          "transformKql": "source",
+          "outputStream": "Custom-VASW_users_LI_CL"
+        },
+        {
+          "streams": [ "Custom-VASW_computers_LI_CL" ],
+          "destinations": [ "workspace" ],
+          "transformKql": "source",
+          "outputStream": "Custom-VASW_computers_LI_CL"
+        },
+        {
+          "streams": [ "Custom-VASW_groups_LI_CL" ],
+          "destinations": [ "workspace" ],
+          "transformKql": "source",
+          "outputStream": "Custom-VASW_groups_LI_CL"
+        },
+        {
+          "streams": [ "Custom-VASW_pawaudit_LI_CL" ],
+          "destinations": [ "workspace" ],
+          "transformKql": "source",
+          "outputStream": "Custom-VASW_pawaudit_LI_CL"
+        },
+        {
+          "streams": [ "Custom-VASW_adminaudit_LI_CL" ],
+          "destinations": [ "workspace" ],
+          "transformKql": "source",
+          "outputStream": "Custom-VASW_adminaudit_LI_CL"
+        }
+      ]
+    },
+    "endpointProperties": {
+      "dataCollectionEndpointId": "[parameters('dataCollectionEndpointId')]"
+    },
+    "functions": [
+      {
+        "alias": "VASWAdminAuditParser_LI",
+        "queryLines": [
+          "VASW_adminaudit_LI_CL",
+          "| summarize arg_max(TimeGenerated, *) by distinguishedName",
+          "| where TimeGenerated >= ago(24h)",
+          "| project TimeGenerated, distinguishedName"
+        ]
+      },
+      {
+        "alias": "VASWComputersParser_LI",
+        "queryLines": [
+          "let FromADDate = (value:string) { let fileTime = tolong(value); iff(isnotnull(fileTime), iff(fileTime > 0, datetime(1601-01-01) + fileTime * 1tick, datetime(null)), todatetime(value)) };",
+          "VASW_computers_LI_CL",
+          "| summarize arg_max(TimeGenerated, *) by SID",
+          "| where TimeGenerated >= ago(24h)",
+          "| project TimeGenerated",
+          ", SID",
+          ", Enabled",
+          ", pwdLastSet = FromADDate(pwdLastSet)",
+          ", DNSHostName_s = DNSHostName",
+          ", SamAccountName",
+          ", accountExpires = case( //A value of 0 or 0x7FFFFFFFFFFFFFFF (9223372036854775807) indicates that the account never expires.\naccountExpires == '9223372036854775807', datetime(9999-12-31T23:59:59.999), accountExpires == '0', datetime(1601-01-01), FromADDate(accountExpires))",
+          ", ObjectClass",
+          ", lastLogonTimestamp = FromADDate(lastLogonTimestamp)",
+          ", OperatingSystem",
+          ", DistinguishedName",
+          ", whenCreated = todatetime(whenCreated)",
+          ", userAccountControl",
+          ", whenChanged = todatetime(whenChanged)",
+          ", Name",
+          ", msDSPrincipalName = msDS_PrincipalName",
+          ", ObjectGUID",
+          ", primaryGroupID",
+          ", ms_Mcs_AdmPwdExpirationTime_s = iff(isempty(ms_Mcs_AdmPwdExpirationTime), 'N/A LAPS NOT CONFIGURED', ms_Mcs_AdmPwdExpirationTime)",
+          "| extend LAPSPWDExpiration = FromADDate(ms_Mcs_AdmPwdExpirationTime_s)",
+          "| extend isLAPSDeployed = iff(isnull(LAPSPWDExpiration), 'False', 'True')",
+          "| extend isDisabled = iff(binary_and(toint(userAccountControl), 2) > 0, 'True', 'False')",
+          "| extend isServerOS = iff(OperatingSystem contains 'server', 'True', 'False')",
+          "| extend isDC = iff(primaryGroupID in ('516', '521'), 'True', 'False')",
+          "| extend DaysSinceLastLogon = iff(isnotnull(datetime_diff('day', now(), lastLogonTimestamp)), datetime_diff('day', now(), lastLogonTimestamp), 36000)",
+          "| extend DaysSincePasswordChanged = iff(isnotnull(datetime_diff('day', now(), pwdLastSet)), datetime_diff('day', now(), pwdLastSet), 36000)",
+          "| extend isPasswordNeverExpires = iff(binary_and(toint(userAccountControl), 65536) > 0, 'True', 'False')",
+          "| extend DaysUntilLAPSUpdate = iff(isLAPSDeployed == 'True', datetime_diff('day', LAPSPWDExpiration, now()), long(null))",
+          "| extend LAPSUpdateCurrent = iff(isLAPSDeployed == 'True', iff(DaysUntilLAPSUpdate < 0, 0, 1), 1)"
+        ]
+      },
+      {
+        "alias": "VASWGroupParser_LI",
+        "queryLines": [
+          "VASW_groups_LI_CL",
+          "| summarize arg_max(TimeGenerated, *) by SID",
+          "| where TimeGenerated >= ago(24h)",
+          "| project TimeGenerated, SamAccountName, adminCount, SID, Name, ObjectGUID, DistinguishedName, msDSPrincipalName = msDS_PrincipalName, GroupCategory"
+        ]
+      },
+      {
+        "alias": "VASWPawAuditParser_LI",
+        "queryLines": [
+          "VASW_pawaudit_LI_CL",
+          "| summarize arg_max(TimeGenerated, *) by distinguishedName",
+          "| where TimeGenerated >= ago(24h)",
+          "| project TimeGenerated, distinguishedName"
+        ]
+      },
+      {
+        "alias": "VASWUsersParser_LI",
+        "queryLines": [
+          "let FromADDate = (value:string) { let fileTime = tolong(value); iff(isnotnull(fileTime), iff(fileTime > 0, datetime(1601-01-01) + fileTime * 1tick, datetime(null)), todatetime(value)) };",
+          "VASW_users_LI_CL",
+          "| summarize arg_max(TimeGenerated, *) by SID",
+          "| where TimeGenerated >= ago(30d)",
+          "| project TimeGenerated",
+          ", SID",
+          ", Enabled",
+          ", pwdLastSet = FromADDate(pwdLastSet)",
+          ", SamAccountName",
+          ", accountExpires = case( //A value of 0 or 0x7FFFFFFFFFFFFFFF (9223372036854775807) indicates that the account never expires.\naccountExpires == '9223372036854775807', datetime(9999-12-31T23:59:59.999), accountExpires == '0', datetime(1601-01-01), FromADDate(accountExpires))",
+          ", ObjectClass",
+          ", adminCount",
+          ", lastLogonTimestamp = FromADDate(lastLogonTimestamp)",
+          ", DistinguishedName",
+          ", whenCreated = todatetime(whenCreated)",
+          ", userAccountControl",
+          ", whenChanged = todatetime(whenChanged)",
+          ", Name",
+          ", msDSPrincipalName = iff(isempty(msDS_PrincipalName), strcat(toupper(tostring(split(split(DistinguishedName, ',')[array_length(split(DistinguishedName, ',')) - 2], '=')[1])), '\\\\', SamAccountName), msDS_PrincipalName)",
+          ", ObjectGUID",
+          ", PrincipalsAllowedToRetrieveManagedPassword = iff(isempty(PrincipalsAllowedToRetrieveManagedPassword), 'N/A', PrincipalsAllowedToRetrieveManagedPassword)",
+          ", PasswordInterval = iff(isempty(msDS_ManagedPasswordInterval), 'N/A', msDS_ManagedPasswordInterval)",
+          "| extend isGMSA = iff(ObjectClass == 'msDS-GroupManagedServiceAccount', 'True', 'False')",
+          "| extend isLockedOut = iff(binary_and(toint(userAccountControl), 16) > 0, 'True', 'False')",
+          "| extend isDisabled = iff(binary_and(toint(userAccountControl), 2) > 0, 'True', 'False')",
+          "| extend isNoPasswordRequired = iff(binary_and(toint(userAccountControl), 32) > 0, 'True', 'False')",
+          "| extend isPasswordNeverExpires = iff(binary_and(toint(userAccountControl), 65536) > 0, 'True', 'False')",
+          "| extend isTrustAccount = iff(binary_and(toint(userAccountControl), 2048) > 0, 'True', 'False')",
+          "| extend isAdmin = iff(adminCount == '1', 'True', 'False')",
+          "| extend DaysSinceLastLogon = iff(isnotnull(datetime_diff('day', now(), lastLogonTimestamp)), datetime_diff('day', now(), lastLogonTimestamp), 36000)",
+          "| extend DaysSincePasswordChanged = iff(isnotnull(datetime_diff('day', now(), pwdLastSet)), datetime_diff('day', now(), pwdLastSet), 36000)",
+          "| extend DaysSinceAccountExpired = iff(isnotnull(datetime_diff('day', now(), accountExpires)), datetime_diff('day', now(), accountExpires), 36000)",
+          "| extend isAccountExpired = iff(accountExpires == datetime(1601-01-01) or accountExpires == datetime(9999-12-31T23:59:59.999), 'False', iff(DaysSinceAccountExpired > 0, 'True', 'False'))"
+        ]
+      }
+    ]
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2023-09-01",
+      "name": "[format('{0}/{1}', parameters('workspaceName'), variables('tableDefinitions')[copyIndex()].name)]",
+      "copy": {
+        "name": "vaswTables",
+        "count": "[length(variables('tableDefinitions'))]"
+      },
+      "properties": {
+        "plan": "Analytics",
+        "schema": {
+          "name": "[variables('tableDefinitions')[copyIndex()].name]",
+          "columns": "[variables('tableDefinitions')[copyIndex()].columns]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules",
+      "apiVersion": "2024-03-11",
+      "name": "[parameters('dcrName')]",
+      "location": "[parameters('workspaceLocation')]",
+      "kind": "Direct",
+      "dependsOn": [ "vaswTables" ],
+      "properties": "[union(variables('dcrProperties'), if(empty(parameters('dataCollectionEndpointId')), json('{}'), variables('endpointProperties')))]"
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(variables('dcrResourceId'), parameters('collectorArcPrincipalId'), 'Monitoring Metrics Publisher')]",
+      "scope": "[format('Microsoft.Insights/dataCollectionRules/{0}', parameters('dcrName'))]",
+      "dependsOn": [ "[variables('dcrResourceId')]" ],
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]",
+        "principalId": "[parameters('collectorArcPrincipalId')]",
+        "principalType": "ServicePrincipal"
+      }
+    },
+    {
+      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+      "apiVersion": "2023-09-01",
+      "name": "[format('{0}/{1}', parameters('workspaceName'), parameters('savedSearchNames')[variables('functions')[copyIndex()].alias])]",
+      "copy": {
+        "name": "vaswParserFunctions",
+        "count": "[length(variables('functions'))]"
+      },
+      "dependsOn": [ "vaswTables" ],
+      "properties": {
+        "category": "VASW",
+        "displayName": "[variables('functions')[copyIndex()].alias]",
+        "functionAlias": "[variables('functions')[copyIndex()].alias]",
+        "query": "[join(variables('functions')[copyIndex()].queryLines, ' ')]",
+        "version": 2
+      }
+    }
+  ],
+  "outputs": {
+    "collectorArcResourceId": {
+      "type": "string",
+      "value": "[parameters('collectorArcResourceId')]"
+    },
+    "collectorArcPrincipalId": {
+      "type": "string",
+      "value": "[parameters('collectorArcPrincipalId')]"
+    },
+    "dcrResourceId": {
+      "type": "string",
+      "value": "[variables('dcrResourceId')]"
+    },
+    "dcrImmutableId": {
+      "type": "string",
+      "value": "[reference(variables('dcrResourceId'), '2024-03-11').immutableId]"
+    },
+    "logsIngestionEndpoint": {
+      "type": "string",
+      "value": "[reference(variables('dcrResourceId'), '2024-03-11').endpoints.logsIngestion]"
+    },
+    "tableNames": {
+      "type": "array",
+      "value": "[variables('tableNames')]"
+    },
+    "functionAliases": {
+      "type": "array",
+      "copy": {
+        "count": "[length(variables('functions'))]",
+        "input": "[variables('functions')[copyIndex()].alias]"
+      }
+    }
+  }
+}
