@@ -4,7 +4,7 @@
     {
       "type": 1,
       "content": {
-        "json": "## Visual Auditing Security Workbook with Logs Ingestion API (v1.5) VASW\r\n\r\nSelect the subscription and workspace containing the `VASW_*_LI_CL` tables and `*_LI` parser functions. Event-auditing tabs still require `Event` and `SecurityEvent` data in that workspace."
+        "json": "## Visual Auditing Security Workbook with Logs Ingestion API LI (v1.6) VASW\r\n\r\nSelect the subscription and workspace containing the `VASW_*_LI_CL` tables and `*_LI` parser functions. Event-auditing tabs still require `Event` and `SecurityEvent` data in that workspace."
       },
       "name": "text - 0"
     },
@@ -23,7 +23,6 @@
             "crossComponentResources": [
               "value::all"
             ],
-            "isHiddenWhenLocked": false,
             "typeSettings": {
               "additionalResourceOptions": []
             },
@@ -91,18 +90,18 @@
               "additionalResourceOptions": [],
               "showDefault": false
             },
-            "jsonData": "[\r\n { \"value\": \"Yes\", \"label\": \"Yes\"},\r\n {\"value\": \"No\", \"label\": \"No\", \"selected\":true }\r\n]\r\n"
+            "jsonData": "[\r\n { \"value\": \"Yes\", \"label\": \"Yes\"},\r\n {\"value\": \"No\", \"label\": \"No\", \"selected\":true }\r\n]\r\n",
+            "value": "Yes"
           },
           {
             "id": "80ed9ec0-c0ca-45d3-b12f-51bb0927f546",
             "version": "KqlParameterItem/1.0",
             "name": "LAPSPasswordGUID",
-            "label": "Legacy LAPS password schema GUID (per forest)",
             "type": 1,
-            "description": "Supply the schemaIDGUID of ms-Mcs-AdmPwd from your AD forest. No customer-specific default is included.",
+            "description": "ms-Msc-AdmPwd GUID",
             "isRequired": true,
-            "value": "",
-            "isHiddenWhenLocked": false
+            "value": "12efbc65-f5a5-4c1d-a567-fa5132e3712d",
+            "isHiddenWhenLocked": true
           }
         ],
         "style": "pills",
@@ -227,7 +226,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### User Hygiene Help\r\n#### Scenario\r\nThis tab shows the overal state of the user population based on:\r\n- Users that are high-priviledge users.\r\n- Users that have not logged in for an extended period of time (100 days).\r\n- Users that have not changed password for an extended period of time (100 days).\r\n- User with Password Never Expired set.\r\n\r\n#### Requirements\r\n\t- Logs Ingestion API PowerShell collector configured.\r\n\t- Parser functions configured.\r\n\r\n#### Data types\r\n\t- Custom Logs\r\n#### KPIs\r\n\t- Accounts with high number of days without Password Change (isAdmin=True and isDisabled)\r\n\t- Accounts with high number of days without Login (isAdmin=True and isDisabled)",
+              "json": "### User Hygiene Help\r\n#### Scenario\r\nThis tab shows the overal state of the user population based on:\r\n- Users that are high-priviledge users.\r\n- Users that have not logged in for an extended period of time (100 days).\r\n- Users that have not changed password for an extended period of time (100 days).\r\n- User with Password Never Expired set.\r\n\r\n#### True/False parameters\r\nUnset applies no filter; True matches the condition; False matches its opposite.\r\n- **isAdmin**: Account marked as privileged (`adminCount=1`).\r\n- **isStalePassword**: Password age exceeds StaleThreshold (100 days by default).\r\n- **isStaleLogon**: Last logon is older than StaleThreshold (100 days by default).\r\n- **isPasswordNeverExpires**: Password is configured to never expire.\r\n- **isAccountExpired**: Account expiration date has passed.\r\n- **isDisabled**: Account is disabled.\r\n- **isGMSA**: Account is a group Managed Service Account (gMSA).\r\n\r\n#### Requirements\r\n\t- Logs Ingestion API PowerShell collector configured.\r\n\t- Parser functions configured.\r\n\r\n#### Data types\r\n\t- Custom Logs\r\n#### KPIs\r\n\t- Accounts with high number of days without Password Change (isAdmin=True and isDisabled)\r\n\t- Accounts with high number of days without Login (isAdmin=True and isDisabled)",
               "style": "info"
             },
             "conditionalVisibility": {
@@ -429,6 +428,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "AdminState",
                         "formatter": 18,
@@ -487,6 +489,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "State",
                         "formatter": 18,
@@ -545,6 +550,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "State",
                         "formatter": 18,
@@ -603,6 +611,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "State",
                         "formatter": 18,
@@ -1078,7 +1089,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### Computer Hygiene Help\r\n#### Scenario\r\nThis tab shows which computers within the domain that are active with logins. It will present:\r\n- Computers based on the Operating System version.\r\n- Computers with Stale Logons (45 days by default).\r\n- Computers with Stale Passwords (45 days by default).\r\n\r\n#### Requirements\r\n\t- Logs Ingestion API PowerShell collector configured.\r\n\t- Parser functions configured.\r\n#### Data types\r\n\t- Custom Logs\r\n#### KPIs\r\n\t- Computer accounts with high number of days without Password Change (isAdmin=True and isDisabled) \r\n\t- Computer accounts with high number of days without Login (isAdmin=True and isDisabled)",
+              "json": "### Computer Hygiene Help\r\n#### Scenario\r\nThis tab shows which computers within the domain that are active with logins. It will present:\r\n- Computers based on the Operating System version.\r\n- Computers with Stale Logons (45 days by default).\r\n- Computers with Stale Passwords (45 days by default).\r\n\r\n#### True/False parameters\r\nUnset applies no filter; True matches the condition; False matches its opposite.\r\n- **isStalePassword**: Computer account password age exceeds StaleThreshold (45 days by default).\r\n- **isStaleLogon**: Last computer logon is older than StaleThreshold (45 days by default).\r\n- **isDisabled**: Computer account is disabled.\r\n\r\n#### Requirements\r\n\t- Logs Ingestion API PowerShell collector configured.\r\n\t- Parser functions configured.\r\n#### Data types\r\n\t- Custom Logs\r\n#### KPIs\r\n\t- Computer accounts with high number of days without Password Change (isAdmin=True and isDisabled) \r\n\t- Computer accounts with high number of days without Login (isAdmin=True and isDisabled)",
               "style": "info"
             },
             "conditionalVisibility": {
@@ -1253,6 +1264,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "State",
                         "formatter": 18,
@@ -1311,6 +1325,9 @@
                     ],
                     "visualization": "tiles",
                     "tileSettings": {
+                      "titleContent": {
+                        "formatter": 1
+                      },
                       "leftContent": {
                         "columnMatch": "State",
                         "formatter": 18,
@@ -2298,8 +2315,7 @@
               "visualization": "tiles",
               "tileSettings": {
                 "titleContent": {
-                  "columnMatch": "Metric",
-                  "formatter": 1
+                  "columnMatch": "Metric"
                 },
                 "leftContent": {
                   "columnMatch": "Count",
@@ -2428,6 +2444,7 @@
               ],
               "visualization": "tiles",
               "tileSettings": {
+                "titleContent": {},
                 "leftContent": {
                   "columnMatch": "Status",
                   "formatter": 18,
@@ -2662,7 +2679,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### NonExistent Users Help\r\n#### Scenario\r\nThis tab tracks the non-existent and potentially “sprayed” accounts in your environment. These are accounts generating failed logons (4625s) in which the sub-status code references a non-existent account. (Note: these failed logons are distinct from existent accounts with incorrect passwords.)\r\nYou should look especially for machines hosting – or accounts exhibiting – a pattern of non-existent user type of failed logons. These can be early indicators of attack or attempted attack.\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\n*Group policy configuration - Computer Configuration\\Policies\\Security Settings\\Advanced Audit Policy Configuration\\Account Logon*\r\n\t- Audit Credential Validation - Success, Failure\r\n\t- Audit Kerberos Authentication Service - Success, Failure\r\n\t- Audit Kerberos Service Ticket Operations - Success, Failure\r\n#### Events audited\r\n\t- 4776 - The computer attempted to validate the credentials for an account\r\n\t- 4768 - A Kerberos authentication ticket (TGT) was requested\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Top 10 sources of non-existent User Logon Attemps. It should be as close to zero as possible.\r\n\t- Non-existent user logon attempts by day. An increasing trend might show that there is a wrongly configured solution or that there is an ongoing user reconnaissance attack that is ongoing.",
+              "json": "### NonExistent Users Help\r\n#### Scenario\r\nThis tab tracks the non-existent and potentially “sprayed” accounts in your environment. These are accounts generating failed logons (4625s) in which the sub-status code references a non-existent account. (Note: these failed logons are distinct from existent accounts with incorrect passwords.)\r\nYou should look especially for machines hosting – or accounts exhibiting – a pattern of non-existent user type of failed logons. These can be early indicators of attack or attempted attack.\r\n\r\n#### True/False parameters\r\nUnset applies no filter; True matches the condition; False matches its opposite.\r\n- **isComputer**: Target account name ends in `$` (computer-style account).\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\n*Group policy configuration - Computer Configuration\\Policies\\Security Settings\\Advanced Audit Policy Configuration\\Account Logon*\r\n\t- Audit Credential Validation - Success, Failure\r\n\t- Audit Kerberos Authentication Service - Success, Failure\r\n\t- Audit Kerberos Service Ticket Operations - Success, Failure\r\n#### Events audited\r\n\t- 4776 - The computer attempted to validate the credentials for an account\r\n\t- 4768 - A Kerberos authentication ticket (TGT) was requested\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Top 10 sources of non-existent User Logon Attemps. It should be as close to zero as possible.\r\n\t- Non-existent user logon attempts by day. An increasing trend might show that there is a wrongly configured solution or that there is an ongoing user reconnaissance attack that is ongoing.",
               "style": "info"
             },
             "conditionalVisibility": {
@@ -2951,7 +2968,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### Group Changes Help\r\n#### Scenario\r\nThis tab will show which groups have been changed. It will also show which users are making the most number of changes.\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\n*Group policy configuration - Computer Configuration\\Policies\\Security Settings\\Advanced Audit Policy Configuration\\Account Management*\r\n\t- Audit Security Group Management - Success, Failure.\r\n#### Events audited\r\n\t4728 - A member was added to a security-enabled global group.\r\n\t4729 - A member was removed from a security-enabled global group\r\n\t4732 - A member was added to a security-enabled local group.\r\n\t4733 - A member was removed from a security-enabled local group.\r\n\t4756 - A member was added to a security-enabled universal group.\r\n\t4757 - A member was removed from a security-enabled universal group.\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Group Changes by Change Type (adds). Pay attention to the number of additions of users to High-privileged groups.\r\n\t- Group Changes by Day (adds). It shows trends of the number of accounts that is added to groups.",
+              "json": "### Group Changes Help\r\n#### Scenario\r\nThis tab will show which groups have been changed. It will also show which users are making the most number of changes.\r\n\r\n#### True/False parameters\r\nFor active filters, Unset applies no filter; True matches the condition; False matches its opposite.\r\n- **isSelfChange**: Change maker and added/removed member have the same SID.\r\n- **isProtectedGroup**: Intended to select protected groups; currently hidden and not applied by the queries.\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\n*Group policy configuration - Computer Configuration\\Policies\\Security Settings\\Advanced Audit Policy Configuration\\Account Management*\r\n\t- Audit Security Group Management - Success, Failure.\r\n#### Events audited\r\n\t4728 - A member was added to a security-enabled global group.\r\n\t4729 - A member was removed from a security-enabled global group\r\n\t4732 - A member was added to a security-enabled local group.\r\n\t4733 - A member was removed from a security-enabled local group.\r\n\t4756 - A member was added to a security-enabled universal group.\r\n\t4757 - A member was removed from a security-enabled universal group.\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Group Changes by Change Type (adds). Pay attention to the number of additions of users to High-privileged groups.\r\n\t- Group Changes by Day (adds). It shows trends of the number of accounts that is added to groups.",
               "style": "info"
             },
             "conditionalVisibility": {
@@ -3147,6 +3164,7 @@
                   "Group changes by date"
                 ],
                 "group": "ChangeType",
+                "createOtherGroup": null,
                 "showLegend": true,
                 "seriesLabelSettings": [
                   {
@@ -3940,6 +3958,7 @@
                   "Count"
                 ],
                 "group": "Protocol",
+                "createOtherGroup": null,
                 "showLegend": true
               }
             },
@@ -4448,7 +4467,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### Audit Policy Change Help\r\n#### Scenario\r\nThis tab shows an attacker’s attempts to cover his tracks as he potentially has created environmental persistence.\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\nAudit the event *4719(S): System audit policy was changed.*\r\n\r\n#### Events audited\r\n\t4719 - The audit log was cleared\r\n\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Audit Policy Change by Category.\r\n\t- Audit Policy Change by Day.",
+              "json": "### Audit Policy Change Help\r\n#### Scenario\r\nThis tab shows an attacker’s attempts to cover his tracks as he potentially has created environmental persistence.\r\n\r\n#### True/False parameters\r\nUnset applies no filter; True matches the condition; False matches its opposite.\r\n- **isComputer** (Is maker a Computer?): Change maker account name ends in `$` (computer-style account).\r\n\r\n#### Active Directory Advanced Audit Policy requirements\r\nAudit the event *4719(S): System audit policy was changed.*\r\n\r\n#### Events audited\r\n\t4719 - The audit log was cleared\r\n\r\n#### Data types\r\n\t- SecurityEvents\r\n#### KPIs\r\n\t- Audit Policy Change by Category.\r\n\t- Audit Policy Change by Day.",
               "style": "info"
             },
             "conditionalVisibility": {
@@ -4858,6 +4877,7 @@
               },
               "chartSettings": {
                 "group": "Activity",
+                "createOtherGroup": null,
                 "showLegend": true
               }
             },
@@ -4921,6 +4941,7 @@
               "chartSettings": {
                 "xAxis": "ChangeMaker",
                 "group": "Activity",
+                "createOtherGroup": null,
                 "showLegend": true
               }
             },
@@ -5015,7 +5036,9 @@
       "name": "AboutGroup"
     }
   ],
-  "defaultResourceIds": [],
+  "fallbackResourceIds": [
+    "azure monitor"
+  ],
   "fromTemplateId": "sentinel-UserWorkbook",
   "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
 }
